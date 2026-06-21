@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tone Generator</title>
+    <style>
+      :root {
+        --bg: #f8f4ea;
+        --panel: #fffdf7;
+        --text: #1f2a44;
+        --accent: #006d77;
+        --border: #c8d0d7;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+        color: var(--text);
+        background: radial-gradient(circle at 20% 20%, #fff 0%, var(--bg) 60%, #efe7d5 100%);
+      }
+
+      .card {
+        width: min(92vw, 420px);
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 1.2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      }
+
+      h1 {
+        margin: 0 0 1rem;
+        font-size: 1.2rem;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 0.45rem;
+        font-weight: 600;
+      }
+
+      input,
+      button {
+        width: 100%;
+        padding: 0.7rem 0.8rem;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        font-size: 1rem;
+      }
+
+      button {
+        margin-top: 0.75rem;
+        border: none;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      button:hover {
+        filter: brightness(1.06);
+      }
+
+      .hint {
+        margin-top: 0.7rem;
+        font-size: 0.9rem;
+        opacity: 0.8;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>1-Second Tone Generator</h1>
+      <label for="frequency">Frequency (Hz)</label>
+      <input id="frequency" type="number" min="20" max="20000" step="1" value="440" />
+      <button id="play">Play 1 second tone</button>
+      <p class="hint">Try values like 220, 440, 880.</p>
+    </main>
+
+    <script>
+      let audioContext;
+
+      function getAudioContext() {
+        if (!audioContext) {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        return audioContext;
+      }
+
+      function playTone(frequency) {
+        const ctx = getAudioContext();
+        const oscillator = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+
+        // Keep output gentle to avoid clipping on some devices.
+        gainNode.gain.value = 0.2;
+
+        oscillator.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        oscillator.start();
+        oscillator.stop(ctx.currentTime + 1);
+      }
+
+      document.getElementById("play").addEventListener("click", async () => {
+        const input = document.getElementById("frequency");
+        const frequency = Number(input.value);
+
+        if (!Number.isFinite(frequency) || frequency < 20 || frequency > 20000) {
+          alert("Enter a valid frequency between 20 and 20000 Hz.");
+          return;
+        }
+
+        const ctx = getAudioContext();
+        if (ctx.state === "suspended") {
+          await ctx.resume();
+        }
+
+        playTone(frequency);
+      });
+    </script>
+  </body>
+</html>
