@@ -6,8 +6,8 @@
     <title>Tone Generator</title>
     <style>
       :root {
-        --bg: #f8f4ea;
-        --panel: #fffdf7;
+        --bg: #000000;
+        --panel: #aaa79f;
         --text: #1f2a44;
         --accent: #006d77;
         --border: #c8d0d7;
@@ -80,12 +80,35 @@
     <main class="card">
       <h1>1-Second Tone Generator</h1>
       <label for="frequency">Frequency (Hz)</label>
-      <input id="frequency" type="number" min="20" max="20000" step="1" value="440" />
+      <input id="frequency" type="range" min="30" max="4000" step="10" value="440" />
+      <div>Frequency Value: </div><div id="frequency-value-label"></div>
       <button id="play">Play 1 second tone</button>
       <p class="hint">Try values like 220, 440, 880.</p>
     </main>
 
     <script>
+      // update frequency label on input change
+      const frequencyInput = document.getElementById("frequency");
+      const frequencyValueLabel = document.getElementById("frequency-value-label");
+      frequencyValueLabel.textContent = frequencyInput.value;
+      frequencyInput.addEventListener("input", () => {
+        frequencyValueLabel.textContent = frequencyInput.value;
+        // playTone(Number(frequencyInput.value));
+      }); 
+
+      // Notify when user releases the slider, and play the tone
+      frequencyInput.addEventListener("mousedown", () => {
+        console.log("Slider grabbed, playing tone at frequency:", frequencyInput.value);
+      });
+      frequencyInput.addEventListener("input", () => {
+        console.log("Frequency changed. New value = ", frequencyInput.value);
+      });
+      frequencyInput.addEventListener("mouseup", () => {
+        console.log("Slider released, playing stopped.");
+      });
+        
+
+
       let audioContext;
 
       function getAudioContext() {
