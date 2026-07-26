@@ -1,157 +1,110 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tone Generator</title>
-    <style>
-      :root {
-        --bg: #000000;
-        --panel: #aaa79f;
-        --text: #1f2a44;
-        --accent: #006d77;
-        --border: #c8d0d7;
-      }
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Aedio</title>
+		<link rel="stylesheet" href="styles.css" />
+		<script src="main.js" defer></script>
+	</head>
 
-      * {
-        box-sizing: border-box;
-      }
-
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        font-family: "Trebuchet MS", "Segoe UI", sans-serif;
-        color: var(--text);
-        background: radial-gradient(circle at 20% 20%, #fff 0%, var(--bg) 60%, #efe7d5 100%);
-      }
-
-      .card {
-        width: min(92vw, 420px);
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 1.2rem;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-      }
-
-      h1 {
-        margin: 0 0 1rem;
-        font-size: 1.2rem;
-      }
-
-      label {
-        display: block;
-        margin-bottom: 0.45rem;
-        font-weight: 600;
-      }
-
-      input,
-      button {
-        width: 100%;
-        padding: 0.7rem 0.8rem;
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        font-size: 1rem;
-      }
-
-      button {
-        margin-top: 0.75rem;
-        border: none;
-        background: var(--accent);
-        color: #fff;
-        font-weight: 700;
-        cursor: pointer;
-      }
-
-      button:hover {
-        filter: brightness(1.06);
-      }
-
-      .hint {
-        margin-top: 0.7rem;
-        font-size: 0.9rem;
-        opacity: 0.8;
-      }
-    </style>
-  </head>
   <body>
-    <main class="card">
-      <h1>1-Second Tone Generator</h1>
-      <label for="frequency">Frequency (Hz)</label>
-      <input id="frequency" type="range" min="30" max="4000" step="10" value="440" />
-      <div>Frequency Value: </div><div id="frequency-value-label"></div>
-      <button id="play">Play 1 second tone</button>
-      <p class="hint">Try values like 220, 440, 880.</p>
-    </main>
+	<main class="card">
+		<h1>1-Second Tone Generator</h1>
+		<label for="frequency">Frequency (Hz)</label>
+		<input id="frequency" type="range" min="30" max="4000" step="10" value="440" />
+		<div>Frequency Value: </div>
+		<div id="frequency-value-label"></div>
+		<button id="play">Play 1 second tone</button>
+		<p class="hint">Try values like 220, 440, 880.</p>
+
+		<br/>
+
+		<button id="recordButton">Start recording</button>
+		<button id="stopButton" disabled>Stop</button>
+		<audio id="audioPlayer" controls hidden></audio>
+
+	</main>
+
+
+   
 
     <script>
-      // update frequency label on input change
-      const frequencyInput = document.getElementById("frequency");
-      const frequencyValueLabel = document.getElementById("frequency-value-label");
-      frequencyValueLabel.textContent = frequencyInput.value;
-      frequencyInput.addEventListener("input", () => {
-        frequencyValueLabel.textContent = frequencyInput.value;
-        // playTone(Number(frequencyInput.value));
-      }); 
+		const recordButton = document.querySelector("#recordButton");
+		const stopButton = document.querySelector("#stopButton");
+		const audioPlayer = document.querySelector("#audioPlayer");
 
-      // Notify when user releases the slider, and play the tone
-      frequencyInput.addEventListener("mousedown", () => {
-        console.log("Slider grabbed, playing tone at frequency:", frequencyInput.value);
-      });
-      frequencyInput.addEventListener("input", () => {
-        console.log("Frequency changed. New value = ", frequencyInput.value);
-      });
-      frequencyInput.addEventListener("mouseup", () => {
-        console.log("Slider released, playing stopped.");
-      });
-        
+		let mediaRecorder = null;
+		let audioChunks = [];
+		let audioUrl = null;
 
+		recordButton.addEventListener("click", async () =>
+		{
+			try
+			{
+				const stream = await navigator.mediaDevices.getUserMedia({audio: true,});
 
-      let audioContext;
+				audioChunks = [];
+				mediaRecorder = new MediaRecorder(stream);
 
-      function getAudioContext() {
-        if (!audioContext) {
-          audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        return audioContext;
-      }
+				mediaRecorder.addEventListener("dataavailable", event =>
+				{
+					if (event.data.size > 0)
+					{
+						audioChunks.push(event.data);
+					}
+				});
 
-      function playTone(frequency) {
-        const ctx = getAudioContext();
-        const oscillator = ctx.createOscillator();
-        const gainNode = ctx.createGain();
+				mediaRecorder.addEventListener("stop", () =>
+				{
+					const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
 
-        oscillator.type = "sine";
-        oscillator.frequency.value = frequency;
+					// Release the previous in-memory object URL.
+					if (audioUrl)
+					{
+						URL.revokeObjectURL(audioUrl);
+					}
 
-        // Keep output gentle to avoid clipping on some devices.
-        gainNode.gain.value = 0.2;
+					audioUrl = URL.createObjectURL(audioBlob);
 
-        oscillator.connect(gainNode);
-        gainNode.connect(ctx.destination);
+					audioPlayer.src = audioUrl;
+					audioPlayer.hidden = false;
 
-        oscillator.start();
-        oscillator.stop(ctx.currentTime + 1);
-      }
+					// Release the microphone.
+					stream.getTracks().forEach(track => track.stop());
+				});
 
-      document.getElementById("play").addEventListener("click", async () => {
-        const input = document.getElementById("frequency");
-        const frequency = Number(input.value);
+				mediaRecorder.start();
 
-        if (!Number.isFinite(frequency) || frequency < 20 || frequency > 20000) {
-          alert("Enter a valid frequency between 20 and 20000 Hz.");
-          return;
-        }
+				recordButton.disabled = true;
+				stopButton.disabled = false;
+			}
+			catch (error)
+			{
+				console.error("Could not access microphone:", error);
+			}
+		});
 
-        const ctx = getAudioContext();
-        if (ctx.state === "suspended") {
-          await ctx.resume();
-        }
+		stopButton.addEventListener("click", () =>
+		{
+			if (mediaRecorder?.state === "recording")
+			{
+				mediaRecorder.stop();
+			}
 
-        playTone(frequency);
-      });
+			recordButton.disabled = false;
+			stopButton.disabled = true;
+		});
+
+		window.addEventListener("beforeunload", () =>
+		{
+			if (audioUrl)
+			{
+				URL.revokeObjectURL(audioUrl);
+			}
+		});
+
     </script>
+
   </body>
 </html>
